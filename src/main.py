@@ -16,6 +16,8 @@ import PostureModule as pm
 import modos
 from DrawModule import WINDOW_NAME, draw_screen, draw_fps
 from security_system import run_security_system
+import platform
+
 
 import time
 
@@ -32,10 +34,21 @@ MENU = ["AI TRAINER",
         "q - Salir"]
 
 
-def open_camera(camera_index=CAMERA_INDEX, width=WIDTH, height=HEIGHT):
-    if SISTEMA_OPERATIVO == "windows":
-        cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)  # CAP_DSHOW para Windows
-    elif SISTEMA_OPERATIVO == "mac":
+def open_camera(camera_index: int = CAMERA_INDEX, width: int = WIDTH, height: int = HEIGHT) -> cv2.VideoCapture:
+    """Abre la cámara con el backend adecuado para el sistema operativo.
+
+    Args:
+        camera_index: Índice de la cámara.
+        width: Ancho deseado de la imagen.
+        height: Alto deseado de la imagen.
+
+    Returns:
+        Cámara abierta.
+    """
+    system = platform.system()  # "Windows", "Darwin" (macOS) or "Linux"
+    if system == "Windows":
+        cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
+    elif system == "Darwin":
         cap = cv2.VideoCapture(camera_index, cv2.CAP_AVFOUNDATION)
     else:
         cap = cv2.VideoCapture(camera_index)
@@ -65,7 +78,7 @@ def main():
                     break
 
                 frame = draw_screen(frame, MENU)
-                
+
                 prev_time = draw_fps(frame, prev_time)
 
                 cv2.imshow(WINDOW_NAME, frame)
