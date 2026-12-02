@@ -28,6 +28,8 @@ from typing import List
 import cv2
 import numpy as np
 
+import platform
+
 # ------------------------------------------------------------------
 # CONFIGURACIÓN (ajústala a tu damero)
 # ------------------------------------------------------------------
@@ -47,7 +49,7 @@ WIDTH, HEIGHT = 1280, 720
 # Criterio de refinamiento subpíxel (igual que en la práctica)
 CRITERIA = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.01)
 
-SISTEMA_OPERATIVO = "mac"
+SISTEMA_OPERATIVO = platform.system()
 
 def load_images(filenames: List) -> List:
     return [cv2.imread(img) for img in filenames]
@@ -100,9 +102,9 @@ def detect_preview(frame, scale=0.5):
 
 def capture_images(camera_index=CAMERA_INDEX, width=WIDTH, height=HEIGHT):
     os.makedirs(CALIB_FOLDER, exist_ok=True)
-    if SISTEMA_OPERATIVO == "windows":
+    if SISTEMA_OPERATIVO == "Windows":
         cap = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)  # CAP_DSHOW para Windows
-    elif SISTEMA_OPERATIVO == "mac":
+    elif SISTEMA_OPERATIVO == "Darwin":
         cap = cv2.VideoCapture(camera_index, cv2.CAP_AVFOUNDATION)
     
     if not cap.isOpened():

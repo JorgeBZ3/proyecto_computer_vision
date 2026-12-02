@@ -1,7 +1,4 @@
 """
-Asignatura: Visión por Ordenador
-Proyecto: Gimnasio virtual - Sistema de seguridad
-
 Herramienta de calibración de los rangos HSV. Para cada objeto se ajustan los
 límites con barras deslizantes viendo la máscara en tiempo real, y al final
 se guardan en un fichero .npz que carga el sistema de seguridad.

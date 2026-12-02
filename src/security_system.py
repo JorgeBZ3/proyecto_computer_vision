@@ -19,7 +19,7 @@ from DrawModule import draw_fps
 
 # Password: change this list to modify it.
 # The objects are: botella, mancuerna and banda
-DEFAULT_PASSWORD = ["banda", "banda", "banda", "banda"]
+DEFAULT_PASSWORD = ["botella", "mancuerna", "banda", "banda"]
 
 
 def get_time() -> float:

@@ -193,9 +193,6 @@ def check_shape(object_name: str, features: dict) -> bool:
     if object_name == "mancuerna":
         # Elongated with a narrow bar in the middle -> low solidity
         return 1.4 <= elongation <= 5.0 and solidity <= 0.85
-    if object_name == "pelota":
-        # Round
-        return elongation <= 1.4 and circularity >= 0.6
     if object_name == "banda":
         # Shown stretched -> very elongated
         return elongation >= 4.0
