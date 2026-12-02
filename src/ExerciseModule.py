@@ -57,7 +57,7 @@ def get_percentage(detector, frame, exercise, draw=True):
     ej = EJERCICIOS[exercise]
     if ej["lado"] == "cercano":
         # Solo el lado mas cercano a la camara (el de menor z). De perfil, el brazo o
-        # la pierna del otro lado queda tapado y MediaPipe se lo inventa.
+        # la pierna del otro lado queda tapado y MediaPipe lo estima peor.
         izq, der = ej["puntos"]
         if detector.world_list[izq[0]][2] < detector.world_list[der[0]][2]:
             lados = [izq]
@@ -74,7 +74,7 @@ def get_percentage(detector, frame, exercise, draw=True):
 
 
 def check_position(world_list, posicion):
-    # Comprueba en 3D si el tronco (caderas -> hombros) esta vertical u horizontal
+    # Comprueba en 3D si el tronco (caderas a hombros) esta vertical u horizontal
     if posicion is None:
         return True
     hombros = (np.array(world_list[11]) + np.array(world_list[12])) / 2

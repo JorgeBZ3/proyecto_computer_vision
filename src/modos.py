@@ -16,7 +16,7 @@ from ExerciseModule import EJERCICIOS, repCounter, exercise_from_key
 from DrawModule import WINDOW_NAME, draw_text, draw_bar, draw_count, draw_screen, draw_fps
 
 SECUENCIA_COMBINADA = ["sentadilla", "flexion"]   # Orden del ejercicio combinado
-TIEMPO_COMPETICION = 60     # Segundos que dura la competicion
+TIEMPO_COMPETICION = 20     # Segundos que dura la competicion
 CUENTA_ATRAS = 3            # Segundos antes de empezar cada turno
 
 
@@ -93,9 +93,10 @@ def modo_combinado(capture, detector):
 
         frame, rep = track(detector, frame, counter, draw_body)
         if rep:
-            # Ejercicio terminado: pasar al siguiente de la secuencia
-            fase = (fase + 1) % len(SECUENCIA_COMBINADA)
-            if fase == 0:
+            if fase == 0:       # Acaba la sentadilla: toca la flexion
+                fase = 1
+            else:               # Acaba la flexion: combo completo
+                fase = 0
                 total += 1
             counter = repCounter(SECUENCIA_COMBINADA[fase])
 
@@ -124,9 +125,11 @@ def modo_competicion(capture, detector):
     # MediaPipe Pose solo detecta una persona por imagen, asi que la imagen se parte en dos
     # mitades: el jugador 1 a la izquierda y el jugador 2 a la derecha, cada uno con su detector.
     detectores = [detector, pm.poseDetector()]
-    exercise = "sentadilla"
+    exercise = "sentadilla"     # Ejercicio elegido, o "combinado" (sentadilla + flexion)
     estado = "inicio"   # inicio -> cuenta_atras -> jugando -> resultado
     counters = [repCounter(exercise), repCounter(exercise)]
+    fases = [0, 0]      # Combinado: ejercicio de la secuencia que toca a cada jugador
+    puntos = [0, 0]     # Repeticiones (o combos) de cada jugador
     t_inicio = 0
 
     prev_time = time.time()
@@ -138,13 +141,16 @@ def modo_competicion(capture, detector):
 
         h, w, c = frame.shape
         mitad = w // 2
-        nombre = EJERCICIOS[exercise]["nombre"]
+        if exercise == "combinado":
+            nombre = "Combinado (sentadilla + flexion)"
+        else:
+            nombre = EJERCICIOS[exercise]["nombre"]
         t = time.time() - t_inicio
 
         if estado == "inicio":
             frame = draw_screen(frame, ["COMPETICION: " + nombre,
                                         "Jugador 1 a la izquierda, jugador 2 a la derecha",
-                                        "c / f / s: cambiar ejercicio",
+                                        "c / f / s: ejercicio | m: combinado",
                                         f"Teneis {TIEMPO_COMPETICION} segundos",
                                         "",
                                         "ESPACIO: empezar | q: menu"])
@@ -152,7 +158,10 @@ def modo_competicion(capture, detector):
         elif estado == "cuenta_atras":
             if t >= CUENTA_ATRAS:
                 estado = "jugando"
-                counters = [repCounter(exercise), repCounter(exercise)]
+                primero = SECUENCIA_COMBINADA[0] if exercise == "combinado" else exercise
+                counters = [repCounter(primero), repCounter(primero)]
+                fases = [0, 0]
+                puntos = [0, 0]
                 t_inicio = time.time()
             else:
                 draw_text(frame, str(CUENTA_ATRAS - int(t)), (w // 2 - 70, h // 2 + 80), 8, (0, 255, 255), 15)
@@ -162,16 +171,28 @@ def modo_competicion(capture, detector):
             for i in range(2):
                 # Cada jugador en su mitad (al dibujar en la mitad se dibuja en el frame)
                 zona = frame[:, i * mitad:(i + 1) * mitad]
-                track(detectores[i], zona, counters[i])
+                _, rep = track(detectores[i], zona, counters[i])
+                if rep and exercise == "combinado":
+                    if fases[i] == 0:       # Acaba la sentadilla: toca la flexion
+                        fases[i] = 1
+                    else:                   # Acaba la flexion: combo completo
+                        fases[i] = 0
+                        puntos[i] += 1
+                    counters[i] = repCounter(SECUENCIA_COMBINADA[fases[i]])
+                elif rep:                   # Ejercicio normal: cada repeticion es un punto
+                    puntos[i] += 1
+
                 draw_text(zona, f"Jugador {i + 1}   {int(np.ceil(restante))} s", (20, 50), 1.5, thickness=3)
+                if exercise == "combinado":   # Ejercicio que le toca a cada jugador
+                    draw_text(zona, EJERCICIOS[counters[i].exercise]["nombre"], (20, 150), 1.2, thickness=2)
                 draw_bar(zona, counters[i].per, counters[i].dir)
-                draw_count(zona, counters[i].count)
+                draw_count(zona, puntos[i])
 
             if restante <= 0:   # Se acaba el tiempo
                 estado = "resultado"
 
         elif estado == "resultado":
-            puntos = [counters[0].count, counters[1].count]
+            unidad = "combos" if exercise == "combinado" else "repeticiones"
             if puntos[0] > puntos[1]:
                 ganador = "GANA EL JUGADOR 1"
             elif puntos[1] > puntos[0]:
@@ -179,8 +200,8 @@ def modo_competicion(capture, detector):
             else:
                 ganador = "EMPATE"
             frame = draw_screen(frame, ["RESULTADO",
-                                        f"Jugador 1: {puntos[0]} repeticiones",
-                                        f"Jugador 2: {puntos[1]} repeticiones",
+                                        f"Jugador 1: {puntos[0]} {unidad}",
+                                        f"Jugador 2: {puntos[1]} {unidad}",
                                         ganador, "",
                                         "r: revancha | q: menu"])
 
@@ -200,5 +221,7 @@ def modo_competicion(capture, detector):
             t_inicio = time.time()
         elif estado == "inicio" and exercise_from_key(key) is not None:
             exercise = exercise_from_key(key)
+        elif estado == "inicio" and key == ord("m"):
+            exercise = "combinado"
         elif estado == "resultado" and key == ord("r"):
             estado = "inicio"

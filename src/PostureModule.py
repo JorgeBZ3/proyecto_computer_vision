@@ -12,7 +12,7 @@ import math
 
 class poseDetector():
     def __init__(self, mode=False, upBody=False, smooth=True,
-                  detectionCon=0.8, trackCon=0.5):
+                  detectionCon=0.9, trackCon=0.5):
         self.mode = mode    # Falso para que primero detecte postura, y luego solo la siga.
         self.upBody = upBody
         self.smooth = smooth
